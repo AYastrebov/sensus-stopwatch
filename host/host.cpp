@@ -13,6 +13,7 @@ void operator delete(void *, unsigned int) noexcept {}
 
 static wchar_t g_dir[260], g_base[260];                  /* "\HDD3\Qt\0x000000B6\app\" and the folder above it */
 #include "guard.h"
+#include "keep.h"
 static QString text(const wchar_t *s) { return QString::fromWCharArray((const ushort_t *)s, (int)ihu_wcslen(s)); }
 
 /* ---- the log ---- */
@@ -131,15 +132,16 @@ static void describe(bool collapsed)
 
 /* ---- the object that gets Qt's signals ---- */
 
-/* What moc would write for the four slots. */
-#define NAMES "TileShell\0onWill\0\0onDid\0onFrame\0onFull"
-#define ENTRY(i, at, n) { -1, n, 0, 6 * 16 - i * 16 + at }
-static const struct { QByteArrayData d[6]; char s[sizeof NAMES]; } tile_strings = {
-  { ENTRY(0, 0, 9), ENTRY(1, 10, 6), ENTRY(2, 17, 0), ENTRY(3, 18, 5), ENTRY(4, 24, 7), ENTRY(5, 32, 6) }, NAMES };
+/* What moc would write for the six slots. */
+#define NAMES "TileShell\0onWill\0\0onDid\0onFrame\0onFull\0onKept\0onLapped"
+#define ENTRY(i, at, n) { -1, n, 0, 8 * 16 - i * 16 + at }
+static const struct { QByteArrayData d[8]; char s[sizeof NAMES]; } tile_strings = {
+  { ENTRY(0, 0, 9), ENTRY(1, 10, 6), ENTRY(2, 17, 0), ENTRY(3, 18, 5), ENTRY(4, 24, 7), ENTRY(5, 32, 6), ENTRY(6, 39, 6), ENTRY(7, 46, 8) }, NAMES };
 static const unsigned tile_data[] = {
-  7, 0, 0, 0, 4, 14, 0, 0, 0, 0, 0, 0, 0, 0,             /* revision, class; 4 methods at 14; nothing else */
-  1, 0, 34, 2, 0x0a,  3, 0, 35, 2, 0x0a,  4, 0, 36, 2, 0x0a,  5, 0, 37, 2, 0x0a,
+  7, 0, 0, 0, 6, 14, 0, 0, 0, 0, 0, 0, 0, 0,             /* revision, class; 6 methods at 14; nothing else */
+  1, 0, 44, 2, 0x0a,  3, 0, 45, 2, 0x0a,  4, 0, 46, 2, 0x0a,  5, 0, 47, 2, 0x0a,  6, 3, 48, 2, 0x0a,  7, 3, 55, 2, 0x0a,
   43, 43, 43, 43,                                        /* all return void */
+  43, 2, 2, 2, 2, 2, 2,  43, 2, 2, 2, 2, 2, 2,           /* the last two take three ints, unnamed */
   0 };
 static void tile_metacall(QObject *o, QMetaObject::Call c, int id, void **a);
 extern const QMetaObject *const object_meta __asm__("__imp_?staticMetaObject@QObject@@2UQMetaObject@@B");
@@ -154,7 +156,7 @@ public:
   int qt_metacall(QMetaObject::Call c, int id, void **a) override
   {
     id = QObject::qt_metacall(c, id, a);
-    if (id >= 0 && c == QMetaObject::InvokeMetaMethod) { if (id < 4) tile_metacall(this, c, id, a); id -= 4; }
+    if (id >= 0 && c == QMetaObject::InvokeMetaMethod) { if (id < 6) tile_metacall(this, c, id, a); id -= 6; }
     return id;
   }
 
@@ -169,9 +171,13 @@ public:
   {
     if (sysui) look();
     else { Layout all = { 0, 0, SCREEN_W, SCREEN_H, 0, 0, FULL }; put(all); }
+    if (keep_load()) give_back();
     settle = SETTLE;
     startTimer(20, Qt::CoarseTimer);
   }
+
+  /* The unit has closed the app */
+  void end() { ihu_log(L"[host] closed"); keep_now(); }
 
 protected:
   void timerEvent(QTimerEvent *) override
@@ -188,13 +194,26 @@ protected:
       }
     }
     if (beats % 500 == 50) copy_news();                  /* every ten seconds */
-    if (beats % 50 == 0) guard_beat();
+    if (beats % 50 == 0) { guard_beat(); keep_beat(); }
     if (shown) clock();
   }
 
 private:
   /* The app's clock. The unit's time of day may be corrected while a stopwatch runs; this one only counts on. */
   void clock() { set("tick", (int)GetTickCount()); }
+  /* What main.qml had told before the app was ended. `back` comes last: it takes the rest over. */
+  void give_back()
+  {
+    clock();
+    for (int i = 0; i < keep.count; i++) {
+      set("backLap", keep.laps[i].lap);
+      set("backTotal", keep.laps[i].total);
+      set("backNumber", keep.laps[i].number);            /* adds it to the list */
+    }
+    if (keep.running) { keep_count(); set("tick", (int)keep.at); }
+    set("backElapsed", keep.elapsed);
+    set("back", keep.running ? 2 : 1);
+  }
   void set(const char *name, int v)
   {
     QObject *root = reinterpret_cast<QObject *>(view->rootObject());
@@ -236,7 +255,7 @@ private:
     if (visible == shown) return;
     shown = visible;
     ihu_log(shown ? L"[host] shown" : L"[host] hidden");
-    if (!shown) { view->as<QWindow>()->hide(); return; }
+    if (!shown) { view->as<QWindow>()->hide(); keep_now(); return; }
     clock();
     view->as<QWindow>()->show();
     view->as<QWindow>()->requestActivate();
@@ -253,13 +272,14 @@ private:
 static void tile_metacall(QObject *o, QMetaObject::Call c, int id, void **a)
 {
   TileShell *t = static_cast<TileShell *>(o);
-  (void)a;
   if (c != QMetaObject::InvokeMetaMethod) return;
   switch (id) {
     case 0: t->onWill(); break;
     case 1: t->onDid(); break;
     case 2: t->onFrame(); break;
     case 3: t->onFull(); break;
+    case 4: keep_change(*(int *)a[1], *(int *)a[2], *(int *)a[3]); break;
+    case 5: keep_lap(*(int *)a[1], *(int *)a[2], *(int *)a[3]); break;
   }
 }
 
@@ -347,11 +367,15 @@ extern "C" int ihu_main(void)
   } else sysui = 0;
   wsprintfW(path, L"%sqml\\main.qml", g_dir);
   view->setSource(QUrl::fromLocalFile(text(path)));
-  if (view->rootObject()) link(view->rootObject(), "2wantsFullScreen()", shell, "1onFull()");
-  else ihu_log(L"[host] main.qml did not load");
+  if (view->rootObject()) {
+    link(view->rootObject(), "2wantsFullScreen()", shell, "1onFull()");
+    link(view->rootObject(), "2kept(int,int,int)", shell, "1onKept(int,int,int)");
+    link(view->rootObject(), "2lapped(int,int,int)", shell, "1onLapped(int,int,int)");
+  } else ihu_log(L"[host] main.qml did not load");
   shell->begin();
   ihu_log(L"[host] running");
   int code = QGuiApplication::exec();
+  shell->end();
   guard_clear();                                         /* the unit has closed the app, or it has closed itself: no failure */
   return code;
 }

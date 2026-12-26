@@ -51,6 +51,61 @@ def scene(name):
     return bad
 
 
+def kept():
+    """what the program gives back to main.qml after it was ended"""
+    bad = []
+
+    def run(where, args, uptime=600):
+        root = out / 'kept' / where
+        root.mkdir(parents=True, exist_ok=True)
+        p = subprocess.run([str(SIM), str(pkg / 'stopwatch.exe'), '--id', '0xB6', '--root', str(root), '--uptime', str(uptime), *args.split()], capture_output=True, text=True, timeout=60)
+        log = p.stdout + p.stderr
+        with (out / 'kept' / f'{where}.txt').open('a') as f: f.write('---- a start\n' + log)
+        bad.extend(f'{where}: {ln}' for ln in log.splitlines() if re.search('PROBLEM|ERROR', ln))
+        return [(k, int(v)) for k, v in re.findall(r'main.qml gets (\w+) (\d+)', log)]
+
+    def expect(what, got, want):
+        if got != want: bad.append(f'{what}: {got}, not {want}')
+
+    def between(what, got, low, high, back):
+        d = dict(got)
+        if d.get('back') != back or not low <= d.get('backElapsed', -1) <= high: bad.append(f'{what}: {got}, not back {back} with {low} to {high} ms')
+
+    LAPS = '--signal 1,lapped,1,700,700 --signal 1.1,kept,1,700,now --signal 1.2,lapped,2,100,800 --signal 1.3,kept,0,900,now '
+    BACK = [('backLap', 700), ('backTotal', 700), ('backNumber', 1), ('backLap', 100), ('backTotal', 800), ('backNumber', 2), ('backElapsed', 900), ('back', 1)]
+
+    def stopped():
+        expect('a first start', run('stopped', LAPS + '--exit-after 2'), [])
+        expect('stopped, ended by force', run('stopped', '--exit-after 1'), BACK)
+        expect('stopped, after a restart of the unit', run('stopped', '--exit-after 1', 90), BACK)
+        for f in (out / 'kept/stopped').rglob('watch.?'): f.write_bytes(f.read_bytes()[:-9] + b'\xff' * 9)
+        expect('damaged files', run('stopped', '--exit-after 1'), [])
+
+    def reset():
+        run('reset', LAPS + '--signal 1.5,kept,0,0,now --exit-after 2')
+        expect('after a reset', run('reset', '--exit-after 1'), [])
+
+    def running():
+        run('running', '--signal 1,kept,1,5000,now --exit-after 2')
+        between('running, ended by force', run('running', '--exit-after 1', 620), 24000, 28000, 2)
+
+    def closed():
+        run('closed', '--signal 1,kept,1,5000,now --close-at 3')
+        between('running, closed, then a restart of the unit', run('closed', '--exit-after 1', 90), 6900, 7300, 1)
+
+    def hidden():
+        run('hidden', '--state 0.3,3 --signal 1,kept,1,5000,now --state 3,2 --exit-after 4')
+        between('running, hidden, then a restart of the unit', run('hidden', '--exit-after 1', 90), 6800, 7600, 1)
+
+    def power():
+        run('power', '--signal 0.5,kept,1,0,now --exit-after 33')
+        between('running, no power, then a restart of the unit', run('power', '--exit-after 1', 90), 25000, 31500, 1)
+
+    with ThreadPoolExecutor(6) as pool:
+        for f in [pool.submit(g) for g in (stopped, reset, running, closed, hidden, power)]: f.result()
+    return bad
+
+
 def qml():
     from PySide6.QtCore import QObject, QPoint, Qt, QUrl, qInstallMessageHandler
     from PySide6.QtGui import QColor, QGuiApplication
@@ -68,6 +123,10 @@ def qml():
     if not root:
         return ['main.qml does not load', *said]
     root.wantsFullScreen.connect(lambda: asked.append(1))
+    keeps, laps = [], []
+    if not hasattr(root, 'kept'): return ['main.qml does not tell what is to be kept']
+    root.kept.connect(lambda *a: keeps.append(a))
+    root.lapped.connect(lambda *a: laps.append(a))
     now = [2 ** 31 - 3000]                                # the host's clock wraps around during the test
 
     def wait(ms, step=20):
@@ -134,14 +193,25 @@ def qml():
     expect('Start takes the question back', (root.property('asking'), root.property('lapCount')), (False, 3))
     tap('lapReset'); wait(600); tap('lapReset')
     expect('reset', (root.property('clockText'), root.property('lapCount')), ('00:00.00', 0))
+    expect('laps told to the host', laps, [(1, 2000, 2000), (2, 3240, 5240), (3, 60020, 65260)])
+    expect('changes told to the host', [k[:2] for k in keeps], [(1, 0), (1, 2000), (1, 5240), (1, 65260), (0, 65260), (1, 65260), (0, 3666280), (1, 3666280), (0, 3666280), (0, 0)])
+    for n, lap, total in ((4, 1000, 9000), (5, 500, 9500)):
+        for k, v in (('backLap', lap), ('backTotal', total), ('backNumber', n)): root.setProperty(k, v)
+    root.setProperty('backElapsed', 12000)
+    root.setProperty('back', 2)
+    wait(1000)
+    expect('given back, running', (root.property('running'), root.property('clockText'), root.property('lapCount')), (True, '00:13.00', 5))
+    tap('lapReset')
+    expect('the lap goes on where it was', laps[-1], (6, 3500, 13000))
+    shot('full-given-back')
     return bad + said
 
 
 shutil.rmtree(out, ignore_errors=True)
 with ThreadPoolExecutor(4) as pool:
-    more = pool.submit(ihu_loop.check, pkg, out / 'loop')
+    more, saves = pool.submit(ihu_loop.check, pkg, out / 'loop'), pool.submit(kept)
     results = dict(zip(SCENES, pool.map(scene, SCENES)))
-    results['loop'] = more.result()
+    results['loop'], results['kept'] = more.result(), saves.result()
 results['trouble'] = ihu_trouble.check(pkg, out / 'trouble')
 results['qml'] = qml()
 for name, bad in results.items():

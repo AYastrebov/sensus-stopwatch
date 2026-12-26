@@ -18,6 +18,18 @@ Item {
     property int tick: 0                    // milliseconds, wraps around: use differences only
     signal wantsFullScreen()
 
+    // The host keeps these on the disk, because the unit may end the app at any moment (host/keep.h).
+    signal kept(int running, int elapsed, int at)       // after every start, stop, lap and reset
+    signal lapped(int number, int lap, int total)       // before the `kept` of that lap
+    // What it had kept, given back at the start: each lap, the oldest first, and then the watch
+    property int backLap: 0
+    property int backTotal: 0
+    property int backNumber: 0
+    property int backElapsed: 0
+    property int back: 0                                // 1 stopped, 2 running
+    onBackNumberChanged: if (backNumber > 0) addLap(backNumber, backLap, backTotal)
+    onBackChanged: if (back > 0) { elapsed = backElapsed; lastTick = tick; running = back === 2; }
+
     property bool running: false
     property int lastTick: 0
     property double elapsed: 0
@@ -34,18 +46,26 @@ Item {
         if (asking && ((tick - askedAt) | 0) > 3000) asking = false;
         lastTick = tick;
     }
-    function startOrStop() { count(); asking = false; running = !running; }
+    function startOrStop() { count(); asking = false; running = !running; keep(); }
+    function keep() { kept(running ? 1 : 0, Math.min(elapsed, 2147483647), tick); }
+    function addLap(number, lap, total) {
+        lapCount = number;
+        laps.insert(0, { number: number, lap: format(lap), total: format(total) });
+        lapStart = total;
+        if (laps.count > 99) laps.remove(99);
+    }
     function lapOrReset() {
         if (running) {
-            lapCount += 1;
-            laps.insert(0, { number: lapCount, lap: format(elapsed - lapStart), total: format(elapsed) });
-            lapStart = elapsed;
-            if (laps.count > 99) laps.remove(99);
+            var lap = elapsed - lapStart;
+            addLap(lapCount + 1, lap, elapsed);
+            lapped(lapCount, lap, elapsed);
+            keep();
         } else if (!asking) {
             if (elapsed > 0) { askedAt = tick; asking = true; }
         } else if (((tick - askedAt) | 0) > 400) {          // a tap meant for Lap, or a double tap, wipes nothing
             asking = false;
             elapsed = 0; lapStart = 0; lapCount = 0; laps.clear();
+            keep();
         }
     }
     function two(n) { return (n < 10 ? "0" : "") + n; }
