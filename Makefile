@@ -15,15 +15,15 @@ include $(IHU_SDK)/sdk.mk
 .DELETE_ON_ERROR:
 # for the Cortex-A9 of the IHU 3.0 as well, see ../slint-showcase/Makefile
 IHU_CFLAGS := $(subst cortex-a15,cortex-a9,$(subst vfpv4-d16,vfpv3-d16,$(IHU_CFLAGS)))
-OBJ     := $(addprefix build/,host.o log.o rt64.o crt0.o ihulib.o entry.o)
+OBJ     := $(addprefix build/,host.o log.o crash.o rt64.o crt0.o ihulib.o entry.o)
 
 pkg: $(EXE) $(wildcard qml/*.qml icons/*.png) app.conf LICENSE THIRD-PARTY.md
 	rm -rf $(PKG) && mkdir -p $(PKG)
 	cp -r qml $(PKG)/
 	cp $(EXE) icons/*.png LICENSE THIRD-PARTY.md $(PKG)/
 	python3 $(ROOT)/tools/ihu-manifest.py app.conf $(PKG)
-build/host.o: host/host.cpp host/keep.h $(SHARED)/qt51.h $(SHARED)/guard.h $(SHARED)/log.h Makefile | build
-	clang++ $(IHU_CFLAGS) -I$(SHARED) -std=c++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -c $< -o $@
+build/host.o: host/host.cpp host/keep.h $(SHARED)/qt51.h $(SHARED)/guard.h $(SHARED)/log.h app.conf Makefile | build
+	clang++ $(IHU_CFLAGS) -DVERSION='L"$(VERSION)"' -I$(SHARED) -std=c++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -c $< -o $@
 build/%.o: $(SHARED)/%.c $(SHARED)/log.h Makefile | build
 	$(CC) $(IHU_CFLAGS) -c $< -o $@
 build/%.o: $(IHU_SDK)/crt/%.c Makefile | build
@@ -34,7 +34,7 @@ build: ; mkdir -p build
 $(QT)/libihu_qt.a: $(SHARED)/qt.imports | build
 	python3 $(IHU_SDK)/tools/ihu-cxximports.py $< --lib $(QT) --tmp build/imports
 $(EXE): $(OBJ) $(QT)/libihu_qt.a
-	$(LD) /machine:arm /filealign:0x1000 /subsystem:windows /entry:ihu_arm_entry /nodefaultlib /base:0x10000 /Brepro \
+	$(LD) /machine:arm /filealign:0x1000 /subsystem:windows /entry:ihu_arm_entry /nodefaultlib /base:0x10000 /Brepro /map:build/stopwatch.map \
 	  /merge:.rdata=.data /out:$@ $(OBJ) $(QT)/libihu_qt.a $(QT)/Qt5Core.lib $(QT)/Qt5Gui.lib $(QT)/Qt5Quick.lib \
 	  $(IHU_SDK)/lib/libihu_coredll.a $(IHU_SDK)/lib/coredll.lib
 	python3 $(IHU_SDK)/tools/ihu-cefix.py $@

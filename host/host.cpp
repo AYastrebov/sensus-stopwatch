@@ -277,7 +277,8 @@ extern "C" int ihu_main(void)
     return guard_wait();
   }
   log_start(g_base, LOG_NAME, L"view");
-  ihu_log(L"[host] Stopwatch in %s, arguments: %s", g_dir, ihu_cmdline ? ihu_cmdline : L"");
+  crash_watch(VERSION);
+  ihu_log(L"[host] Stopwatch %s in %s, arguments: %s", VERSION, g_dir, ihu_cmdline ? ihu_cmdline : L"");
   read_arguments();
 
   qInstallMessageHandler(on_qt_message);
