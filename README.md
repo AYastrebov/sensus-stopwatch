@@ -7,7 +7,7 @@ A stopwatch with lap times for Volvo Sensus head units (IHU). **Beta: it has run
 
 | Open tile | Full screen |
 |---|---|
-| ![Open tile](https://github.com/AYastrebov/sensus-apps/raw/main/images/stopwatch-tile.png) | ![Full screen](https://github.com/AYastrebov/sensus-apps/raw/main/images/stopwatch-full.png) |
+| ![Open tile](https://github.com/AYastrebov/sensus-slint/raw/main/images/stopwatch-tile.png) | ![Full screen](https://github.com/AYastrebov/sensus-slint/raw/main/images/stopwatch-full.png) |
 
 The open tile has start, stop, lap, reset and the last lap; full screen lists all laps, each with its own time and the total. Reset asks once more
 before it wipes the time. The app goes on
