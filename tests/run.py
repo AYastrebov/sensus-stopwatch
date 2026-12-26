@@ -20,6 +20,7 @@ os.environ.setdefault('QT_QUICK_BACKEND', 'software')
 pkg, out = Path(sys.argv[1]), Path(sys.argv[2])
 SIM = Path(__file__).resolve().parents[3] / 'sim/ihu-tile-sim.py'
 sys.path.insert(0, str(SIM.parent))
+import ihu_logs  # noqa: E402
 import ihu_loop  # noqa: E402
 import ihu_trouble  # noqa: E402
 LIFE = '--state 0.3,3 --signal 1,wantsFullScreen --state 2,3 --state 3,2 --state 4,3 --exit-after 6 '
@@ -35,8 +36,9 @@ def scene(name):
     args, want = SCENES[name]
     root = out / name / 'root'
     (root / 'UH1').mkdir(parents=True)
+    (root / 'HDD3/homebrew/logs/Stopwatch').mkdir(parents=True)
     (root / 'HDD3/Qt/0x000000B6/data').mkdir(parents=True)
-    (root / 'HDD3/Qt/0x000000B6/data/view.log').write_bytes('the run before'.encode('utf-16-le'))
+    (root / 'HDD3/homebrew/logs/Stopwatch/view.log').write_bytes('the run before'.encode('utf-16-le'))
     p = subprocess.run([str(SIM), str(pkg / 'stopwatch.exe'), '--id', '0xB6', '--root', str(root), *args.split()],
                        capture_output=True, text=True, timeout=60)
     log = p.stdout + p.stderr
@@ -213,6 +215,7 @@ with ThreadPoolExecutor(4) as pool:
     results = dict(zip(SCENES, pool.map(scene, SCENES)))
     results['loop'], results['kept'] = more.result(), saves.result()
 results['trouble'] = ihu_trouble.check(pkg, out / 'trouble')
+results['logs'] = ihu_logs.check(pkg, out / 'logs')
 results['qml'] = qml()
 for name, bad in results.items():
     print('PASS' if not bad else 'FAIL', name, *bad, sep='  ')

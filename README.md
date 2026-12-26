@@ -16,8 +16,9 @@ memory of: opened again, the stopwatch goes on as if it had run all the time. Af
 which is at most half a minute old. If Homebrew starts it with the car and it fails early three times in a row, it does nothing during the unit's first five minutes; an update gets a new try.
 
 The app is `qml/`: QtQuick 2.0 for the unit's Qt 5.1. `host/host.cpp` is the program the unit starts; it opens the window, answers the
-HMI, and gives the QML its place on the screen and a clock. It shares some files with `../slint-showcase/host`. With a USB stick plugged in while
-the app is open, its log is on the stick as `Stopwatch.log`, and that of the run before as `Stopwatch-before.log`.
+HMI, and gives the QML its place on the screen and a clock. It shares some files with `../slint-showcase/host`. It writes a log to
+`\HDD3\homebrew\logs\Stopwatch`, the folder that homebrew apps share, with the nine runs before it. Other apps can read it, and RemoteLogger sends it to its owner's server if you set that up. With a USB stick plugged in while
+the app is open, the log is on the stick as `Stopwatch.log`, and that of the run before as `Stopwatch-before.log`.
 
 ## Install
 

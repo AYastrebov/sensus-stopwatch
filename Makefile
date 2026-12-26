@@ -15,16 +15,16 @@ include $(IHU_SDK)/sdk.mk
 .DELETE_ON_ERROR:
 # for the Cortex-A9 of the IHU 3.0 as well, see ../slint-showcase/Makefile
 IHU_CFLAGS := $(subst cortex-a15,cortex-a9,$(subst vfpv4-d16,vfpv3-d16,$(IHU_CFLAGS)))
-OBJ     := $(addprefix build/,host.o rt64.o crt0.o ihulib.o entry.o)
+OBJ     := $(addprefix build/,host.o log.o rt64.o crt0.o ihulib.o entry.o)
 
 pkg: $(EXE) $(wildcard qml/*.qml icons/*.png) app.conf LICENSE THIRD-PARTY.md
 	rm -rf $(PKG) && mkdir -p $(PKG)
 	cp -r qml $(PKG)/
 	cp $(EXE) icons/*.png LICENSE THIRD-PARTY.md $(PKG)/
 	python3 $(ROOT)/tools/ihu-manifest.py app.conf $(PKG)
-build/host.o: host/host.cpp host/keep.h $(SHARED)/qt51.h $(SHARED)/guard.h Makefile | build
+build/host.o: host/host.cpp host/keep.h $(SHARED)/qt51.h $(SHARED)/guard.h $(SHARED)/log.h Makefile | build
 	clang++ $(IHU_CFLAGS) -I$(SHARED) -std=c++17 -fno-exceptions -fno-rtti -fno-threadsafe-statics -c $< -o $@
-build/%.o: $(SHARED)/%.c Makefile | build
+build/%.o: $(SHARED)/%.c $(SHARED)/log.h Makefile | build
 	$(CC) $(IHU_CFLAGS) -c $< -o $@
 build/%.o: $(IHU_SDK)/crt/%.c Makefile | build
 	$(CC) $(IHU_CFLAGS) -c $< -o $@
