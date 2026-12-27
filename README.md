@@ -7,7 +7,7 @@ A stopwatch with lap times for Volvo Sensus head units (IHU). **Beta: it has run
 
 | Open tile | Full screen |
 |---|---|
-| ![Open tile](https://github.com/AYastrebov/sensus-slint/raw/main/images/stopwatch-tile.png) | ![Full screen](https://github.com/AYastrebov/sensus-slint/raw/main/images/stopwatch-full.png) |
+| ![Open tile](images/stopwatch-tile.png) | ![Full screen](images/stopwatch-full.png) |
 
 The open tile has start, stop, lap, reset and the last lap; full screen lists all laps, each with its own time and the total. Reset asks once more
 before it wipes the time. The app goes on
@@ -15,8 +15,8 @@ counting while the tile is closed, and a correction of the car's clock does not 
 memory of: opened again, the stopwatch goes on as if it had run all the time. After a restart of the unit it comes back stopped, at the last time it saved,
 which is at most half a minute old. If Homebrew starts it with the car and it fails early three times in a row, it does nothing during the unit's first five minutes; an update gets a new try.
 
-The app is `qml/`: QtQuick 2.0 for the unit's Qt 5.1. `host/host.cpp` is the program the unit starts; it opens the window, answers the
-HMI, and gives the QML its place on the screen and a clock. It shares some files with `../slint-showcase/host`. It writes a log to
+The app is `qml/`: QtQuick 2.0 for the unit's Qt 5.1. The program the unit starts is the kit's (`kit/host/tile.cpp`): it opens the window, answers the
+HMI, and gives the QML its place on the screen; `host/keep.cpp` adds a clock and keeps the time on the disk. It writes a log to
 `\HDD3\homebrew\logs\Stopwatch`, the folder that homebrew apps share, with the nine runs before it. Other apps can read it, and RemoteLogger sends it to its owner's server if you set that up. With a USB stick plugged in while
 the app is open, the log is on the stick as `Stopwatch.log`, and that of the run before as `Stopwatch-before.log`.
 
@@ -27,10 +27,10 @@ There is no file for a USB stick. Read [what to know first](https://github.com/A
 
 ## Building
 
-On Linux, with clang, lld, llvm, make, Python 3 and uv:
+On Linux, with clang, lld, llvm, make, Python 3 and uv. The view program, the build and the simulator are [sensus-kit](https://github.com/AYastrebov/sensus-kit), pinned in `kit/`:
 
 ```sh
-make -C ../../OpenIHU/sdk libs     # once
+git clone --recursive https://github.com/AYastrebov/sensus-stopwatch
 make            # build/pkg, the package
 make test       # the program in the simulator, also with a unit that fails; the QML in the PC's Qt
 make dist       # the package as a zip

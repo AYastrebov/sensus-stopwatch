@@ -7,7 +7,9 @@
  * written every half minute, when the app leaves the screen, and when the unit closes it.
  *
  * Two files, written in turn, each with a number that goes up and a checksum: one cut off by a loss of power leaves the other. Their size never
- * changes, so after the first two a full disk does not matter. host.cpp includes this once, after g_base. */
+ * changes, so after the first two a full disk does not matter. The kit's tile.cpp calls this at the moments that host/tile.h names. */
+#include "tile.h"
+#include "log.h"
 enum { KEEP_LAPS = 99, KEEP_EVERY = 30000, KEEP_SAME = 30 /* seconds */, KEEP_MOST = 0x7fffffff };
 struct KeepLap { int number, lap, total; };
 struct Keep {
@@ -48,7 +50,7 @@ static bool keep_read(int which, Keep &k)
 {
   wchar_t path[320];
   DWORD n = 0;
-  wsprintfW(path, L"%sdata\\watch.%c", g_base, 'a' + which);
+  wsprintfW(path, L"%sdata\\watch.%c", tile_base(), 'a' + which);
   HANDLE f = CreateFileW(path, GENERIC_READ, FILE_SHARE_READ, 0, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, 0);
   if (f == INVALID_HANDLE_VALUE) return false;
   bool ok = ReadFile(f, &k, sizeof k, &n, 0) && n == sizeof k;
@@ -68,7 +70,7 @@ static void keep_write()
   keep.began = keep_began();
   keep.sum = keep_sum(keep);
   keep_wrote = GetTickCount();
-  wsprintfW(path, L"%sdata\\watch.%c", g_base, 'a' + (int)(keep.turn & 1));
+  wsprintfW(path, L"%sdata\\watch.%c", tile_base(), 'a' + (int)(keep.turn & 1));
   HANDLE f = CreateFileW(path, GENERIC_WRITE, 0, 0, OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, 0);     /* in place: needs no room on a full disk */
   bool ok = f != INVALID_HANDLE_VALUE;
   if (ok) {
@@ -90,8 +92,8 @@ static void keep_count()
 static void keep_now() { if (keep.running) { keep_count(); keep_write(); } }
 static void keep_beat() { if (keep.running && GetTickCount() - keep_wrote >= KEEP_EVERY) keep_now(); }
 
-/* From main.qml */
-static void keep_lap(int number, int lap, int total)
+/* From main.qml: host/page.def */
+extern "C" void keep_lap(int number, int lap, int total)
 {
   if (keep.count == KEEP_LAPS) {
     for (int i = 1; i < KEEP_LAPS; i++) keep.laps[i - 1] = keep.laps[i];
@@ -100,7 +102,7 @@ static void keep_lap(int number, int lap, int total)
   KeepLap l = { number, lap, total };
   keep.laps[keep.count++] = l;
 }
-static void keep_change(int running, int elapsed, int at)
+extern "C" void keep_change(int running, int elapsed, int at)
 {
   if (!running && !elapsed) keep.count = 0;              /* Reset */
   keep.running = running != 0; keep.elapsed = elapsed; keep.at = (DWORD)at;
@@ -122,3 +124,31 @@ static bool keep_load()
   ihu_log(L"[keep] given back: %d ms, %d laps, %s", keep.elapsed, keep.count, keep.running ? L"running" : L"stopped");
   return keep.running || keep.elapsed || keep.count;
 }
+
+/* ---- the moments (tile.h) ---- */
+
+/* The app's clock. The unit's time of day may be corrected while a stopwatch runs; this one only counts on. */
+static void clock() { tile_set("tick", (int)GetTickCount()); }
+
+extern "C" void on_start(void)
+{
+  if (!keep_load()) return;
+  /* What main.qml had told before the app was ended. `back` comes last: it takes the rest over. */
+  clock();
+  for (int i = 0; i < keep.count; i++) {
+    tile_set("backLap", keep.laps[i].lap);
+    tile_set("backTotal", keep.laps[i].total);
+    tile_set("backNumber", keep.laps[i].number);         /* adds it to the list */
+  }
+  if (keep.running) { keep_count(); tile_set("tick", (int)keep.at); }
+  tile_set("backElapsed", keep.elapsed);
+  tile_set("back", keep.running ? 2 : 1);
+}
+extern "C" void on_beat(void)
+{
+  static unsigned beats;
+  if (++beats % 50 == 0) keep_beat();                    /* once a second */
+  if (tile_shown()) clock();
+}
+extern "C" void on_shown(int shown) { if (shown) clock(); else keep_now(); }
+extern "C" void on_end(void) { keep_now(); }

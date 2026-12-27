@@ -18,7 +18,8 @@ os.environ['QT_ENABLE_HIGHDPI_SCALING'] = '0'
 os.environ['QT_QPA_PLATFORM'] = 'offscreen'
 os.environ.setdefault('QT_QUICK_BACKEND', 'software')
 pkg, out = Path(sys.argv[1]), Path(sys.argv[2])
-SIM = Path(__file__).resolve().parents[3] / 'sim/ihu-tile-sim.py'
+KIT = Path(os.environ.get('KIT') or Path(__file__).resolve().parents[1] / 'kit')
+SIM = KIT / 'sim/ihu-tile-sim.py'
 sys.path.insert(0, str(SIM.parent))
 import ihu_logs  # noqa: E402
 import ihu_loop  # noqa: E402
