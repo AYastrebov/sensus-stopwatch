@@ -22,8 +22,10 @@ the app is open, the log is on the stick as `Stopwatch.log`, and that of the run
 
 ## Install
 
-With [Homebrew](https://github.com/aaayd/SPAppstore) on the unit: **Repositories**, **Add repository**, type `AYastrebov/sensus-apps`, **Add**. Then **Apps**, **Stopwatch**, **Install**. It is listed for the IHU 3.2.
-There is no file for a USB stick. Read [what to know first](https://github.com/AYastrebov/sensus-apps#readme), above all with an IHU 3.0 or 3.1.
+With [Homebrew](https://github.com/aaayd/SPAppstore) on the unit: **Repositories**, **Add repository**, type `AYastrebov/sensus-apps`, **Add**. Then **Apps**, **Stopwatch**, **Install**, while parked. It is listed for the IHU 3.2.
+The newest version is on the repository's `beta` branch: the **Branch** button under it.
+The package of each version is also on the [releases](../../releases) page, as the zip that Homebrew takes; there is no file for a USB stick. [What changed in each version](CHANGELOG.md).
+Read [what to know first](https://github.com/AYastrebov/sensus-apps#readme), above all with an IHU 3.0 or 3.1.
 
 ## Building
 
