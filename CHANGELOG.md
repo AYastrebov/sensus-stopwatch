@@ -2,7 +2,7 @@
 
 Each version says what it was tried on: a car with its IHU version, or the simulator only.
 
-## Not released
+## 0.1.7-beta, 2026-12-27
 
 Simulator only.
 
