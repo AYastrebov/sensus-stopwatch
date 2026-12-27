@@ -2,6 +2,12 @@
 
 Each version says what it was tried on: a car with its IHU version, or the simulator only.
 
+## Not released
+
+Simulator only.
+
+- The log says which unit it is, an IHU 3.0 or one of the 3.2's kind, by the display driver in its Windows.
+
 ## 0.1.7-beta, 2026-12-27
 
 Simulator only.
