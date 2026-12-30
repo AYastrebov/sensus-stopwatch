@@ -1,5 +1,5 @@
 {
-  "tint": "#bfe8d9", "ink": "#0c3327", "accent": "#0f6b4f",
+  "tint": "#7fabc9", "ink": "#0f1c26", "accent": "#2f6690",
   "headline": "A stopwatch for your Volvo's Sensus screen",
   "lead": "Start, stop, laps and reset, on the home screen and in full screen. It goes on counting while its tile is closed.",
   "hero": {"image": "images/stopwatch-full.png", "alt": "The stopwatch in full screen, with the time and a list of laps"},

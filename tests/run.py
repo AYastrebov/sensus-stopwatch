@@ -109,6 +109,17 @@ def kept():
     return bad
 
 
+def words():
+    """The unit's Qt 5.1 does not load a page that has one of JavaScript's old reserved words as a name; the PC's Qt does"""
+    old = 'abstract boolean byte char class double enum export extends final float goto implements int interface long native package private protected public short static super synchronized throws transient volatile'
+    bad = []
+    for f in sorted((pkg / 'qml').glob('*.qml')):
+        text = re.sub(r'"(?:[^"\\\n]|\\.)*"|//[^\n]*|/\*.*?\*/', lambda m: '\n' * m[0].count('\n'), f.read_text(), flags=re.S)
+        text = re.sub(r'\bproperty\s+(double|int)\b|\bsignal\s+\w+\([^)]*\)|(?<=\.)\w+', '', text)      # types, and what comes after a dot
+        bad += [f'{f.name}:{text[:m.start()].count(chr(10)) + 1}: {m[0]}' for m in re.finditer(rf'\b({"|".join(old.split())})\b', text)]
+    return bad
+
+
 def qml():
     from PySide6.QtCore import QObject, QPoint, Qt, QUrl, qInstallMessageHandler
     from PySide6.QtGui import QColor, QGuiApplication
@@ -163,9 +174,9 @@ def qml():
     expect('at first', root.property('clockText'), '00:00.00')
     im = shot('tile-idle')
     expect('picture size', (im.width(), im.height()), (768, 1024))
-    expect('inside the tile', im.pixelColor(12, 890).name(), '#181818')
-    expect('the banner', im.pixelColor(12, 325).name(), '#181818')
-    if not any(im.pixelColor(x, 430).lightness() > 200 for x in range(150, 400)): bad.append('no title in the banner')
+    expect('inside the tile', im.pixelColor(12, 890).name(), '#0a0a0a')
+    expect('the banner', im.pixelColor(12, 325).name(), '#111111')
+    if not any(im.pixelColor(x, y).lightness() > 200 for x in range(150, 400) for y in (385, 390, 395)): bad.append('no title in the banner')
     for x, y in ((4, 600), (300, 315), (300, 900)):
         expect(f'outside the tile at {x},{y}', im.pixelColor(x, y).name(), '#4060a0')
     tap('fullScreen')
@@ -217,6 +228,7 @@ with ThreadPoolExecutor(4) as pool:
     results['loop'], results['kept'] = more.result(), saves.result()
 results['trouble'] = ihu_trouble.check(pkg, out / 'trouble')
 results['logs'] = ihu_logs.check(pkg, out / 'logs')
+results['words'] = words()
 results['qml'] = qml()
 for name, bad in results.items():
     print('PASS' if not bad else 'FAIL', name, *bad, sep='  ')

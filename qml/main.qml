@@ -81,16 +81,19 @@ Item {
         x: root.placeX; y: root.placeY - root.banner
         width: root.placeWidth; height: root.banner
         visible: root.banner > 0
-        color: "#181818"
-        Image { id: logo; x: 28; anchors.bottom: parent.bottom; anchors.bottomMargin: 14; source: "logo.png" }
+        // as the unit's own tiles: fine lines under a light edge
+        gradient: Gradient { GradientStop { position: 0; color: "#1b1b1b" } GradientStop { position: 0.6; color: "#0a0a0a" } }
+        Image { anchors.fill: parent; source: "pics/shade.png"; fillMode: Image.Tile }
+        Rectangle { width: parent.width; height: 1; color: "#3d3d3d" }
+        Image { id: logo; x: 32; anchors.verticalCenter: parent.verticalCenter; source: "logo.png" }
         Column {
             anchors.left: logo.right
-            anchors.leftMargin: 20
+            anchors.leftMargin: 26
             anchors.verticalCenter: logo.verticalCenter
-            Text { text: "Stopwatch"; color: "#ffffff"; font.pixelSize: 44 }
+            Text { text: "Stopwatch"; color: "#ffffff"; font.pixelSize: 36 }
             Text {
                 text: root.running ? "Running" : root.elapsed > 0 ? "Stopped" : "Ready"
-                color: "#a0a0a0"
+                color: "#959595"
                 font.pixelSize: 24
             }
         }
@@ -99,8 +102,9 @@ Item {
     Rectangle {
         x: root.placeX; y: root.placeY
         width: root.placeWidth; height: root.placeHeight
-        color: "#181818"
+        color: "#000000"
         clip: true
+        Image { anchors.fill: parent; source: "pics/lines.png"; fillMode: Image.Tile; smooth: false }
 
         // one cell per character, so that the digits stand still
         Row {
@@ -118,7 +122,7 @@ Item {
                     Text {
                         anchors.centerIn: parent
                         text: parent.character
-                        color: root.running ? "#ff7800" : "#ffffff"
+                        color: root.running ? "#8ab8da" : "#ffffff"
                         font.pixelSize: clock.size
                     }
                 }
@@ -134,13 +138,15 @@ Item {
             Button {
                 objectName: "startStop"
                 label: root.running ? "Stop" : "Start"
-                base: root.running ? "#a83232" : "#1f7f48"
+                width: 300; height: 110; pixels: 40
+                lit: root.running
                 onTapped: root.startOrStop()
             }
             Button {
                 objectName: "lapReset"
                 label: root.running ? "Lap" : root.asking ? "Sure?" : "Reset"
-                base: root.asking ? "#a83232" : "#404040"
+                width: 300; height: 110; pixels: 40
+                danger: root.asking
                 onTapped: root.lapOrReset()
             }
         }
@@ -155,36 +161,38 @@ Item {
             Text {
                 anchors.verticalCenter: parent.verticalCenter
                 text: laps.count ? "Lap " + root.lapCount + "   " + laps.get(0).lap : ""
-                color: "#c0c0c0"
+                color: "#c8c8c8"
                 font.pixelSize: 30
             }
             Button {
                 objectName: "fullScreen"
                 anchors.verticalCenter: parent.verticalCenter
                 anchors.right: parent.right
-                height: 72
-                label: "Full screen"
-                base: "#303030"
+                width: 84
+                picture: "pics/full.png"
                 onTapped: root.wantsFullScreen()
             }
         }
 
         ListView {
+            id: list
             visible: root.full
             anchors.top: buttons.bottom
             anchors.topMargin: 30
             anchors.bottom: parent.bottom
-            anchors.left: buttons.left
-            anchors.right: buttons.right
+            width: parent.width
             clip: true
             model: laps
-            delegate: Item {
+            delegate: Image {
                 width: ListView.view.width
-                height: 56
-                Text { text: "Lap " + number; color: "#a0a0a0"; font.pixelSize: 32 }
-                Text { x: 210; text: lap; color: "#ffffff"; font.pixelSize: 32 }
-                Text { anchors.right: parent.right; text: total; color: "#a0a0a0"; font.pixelSize: 32 }
+                height: 64
+                smooth: false
+                source: "pics/row64.png"
+                Text { x: buttons.x; anchors.verticalCenter: parent.verticalCenter; text: "Lap " + number; color: "#739fbf"; font.pixelSize: 30 }
+                Text { x: buttons.x + 210; anchors.verticalCenter: parent.verticalCenter; text: lap; color: "#ffffff"; font.pixelSize: 30 }
+                Text { anchors.right: parent.right; anchors.rightMargin: buttons.x; anchors.verticalCenter: parent.verticalCenter; text: total; color: "#959595"; font.pixelSize: 30 }
             }
         }
+        Bar { view: list }
     }
 }
