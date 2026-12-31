@@ -25,9 +25,6 @@
     "3.2": "No report yet",
     "3.0 and 3.1": "No report yet"
   },
-  "install": [
-    "The newest version may be on the repository's **beta** branch: the **Branch** button under it."
-  ],
   "licence": "MIT",
   "shots_note": "The unit's own system runs there, so its clock and climate bar are around the app."
 }
