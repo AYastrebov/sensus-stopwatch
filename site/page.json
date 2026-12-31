@@ -1,8 +1,13 @@
 {
-  "tint": "#7fabc9", "ink": "#0f1c26", "accent": "#2f6690",
+  "tint": "#7fabc9",
+  "ink": "#0f1c26",
+  "accent": "#2f6690",
   "headline": "A stopwatch for your Volvo's Sensus screen",
   "lead": "Start, stop, laps and reset, on the home screen and in full screen. It goes on counting while its tile is closed.",
-  "hero": {"image": "images/stopwatch-full.png", "alt": "The stopwatch in full screen, with the time and a list of laps"},
+  "hero": {
+    "image": "images/stopwatch-full.png",
+    "alt": "The stopwatch in full screen with the time and four laps, between the unit's clock and its climate bar"
+  },
   "does": [
     "The open tile has start, stop, lap, reset and the last lap.",
     "Full screen lists all laps, each with its own time and the total.",
@@ -15,11 +20,14 @@
     "Reset asks once more before it wipes the time.",
     "It does not go online. Its log is in `\\HDD3\\homebrew\\logs\\Stopwatch`, and on a USB stick as `Stopwatch.log`."
   ],
-  "shots": [
-    {"image": "images/stopwatch-tile.png", "alt": "The open tile on the home screen with the time, the last lap and four buttons", "caption": "The open tile"},
-    {"image": "images/stopwatch-full.png", "alt": "Full screen with the time and all laps", "caption": "Full screen, with all laps"}
+  "shots": [],
+  "car": {
+    "3.2": "No report yet",
+    "3.0 and 3.1": "No report yet"
+  },
+  "install": [
+    "The newest version may be on the repository's **beta** branch: the **Branch** button under it."
   ],
-  "car": {"3.2": "No report yet", "3.0 and 3.1": "No report yet"},
-  "install": ["The newest version may be on the repository's **beta** branch: the **Branch** button under it."],
-  "licence": "MIT"
+  "licence": "MIT",
+  "shots_note": "The unit's own system runs there, so its clock and climate bar are around the app."
 }
