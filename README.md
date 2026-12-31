@@ -1,6 +1,6 @@
 # Stopwatch
 
-A stopwatch with lap times for Volvo Sensus head units (IHU). **Beta: it has run in a PC simulator only, not in a car.**
+A stopwatch with lap times for Volvo Sensus head units (IHU). **Beta. No car has run it yet:** it was tried on a PC only, in a simulator and in an emulation of the head unit.
 
 **[A short tour is on its page](https://ayastrebov.github.io/sensus-stopwatch/).**
 
@@ -10,6 +10,8 @@ A stopwatch with lap times for Volvo Sensus head units (IHU). **Beta: it has run
 | Open tile | Full screen |
 |---|---|
 | ![Open tile](images/stopwatch-tile.png) | ![Full screen](images/stopwatch-full.png) |
+
+The open tile is from the PC simulator, the full screen from the unit's own system in an emulator.
 
 The open tile has start, stop, lap, reset and the last lap; full screen lists all laps, each with its own time and the total. Reset asks once more
 before it wipes the time. The app goes on

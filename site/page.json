@@ -15,7 +15,7 @@
     "If the unit ends the app to get its memory, the stopwatch goes on as if it had run all the time when you open it again."
   ],
   "know": [
-    "**No car has run it yet.** It has run in a PC simulator only.",
+    "**No car has run it yet.** It was tried on a PC only, in a simulator and in an emulation of the head unit.",
     "After a restart of the unit it comes back stopped, at the last time it saved, which is at most half a minute old.",
     "Reset asks once more before it wipes the time.",
     "It does not go online. Its log is in `\\HDD3\\homebrew\\logs\\Stopwatch`, and on a USB stick as `Stopwatch.log`."
